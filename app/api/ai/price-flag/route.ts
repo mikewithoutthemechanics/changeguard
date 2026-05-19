@@ -1,9 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
-
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
 
 const PRICING_PROMPT = `
 You are a quantity surveyor in South Africa. Review these line items against the SA benchmark rates provided.
@@ -110,30 +105,38 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // If no flags found via simple matching, use Claude for more sophisticated analysis
+    // If no flags found via simple matching, use Groq for more sophisticated analysis
     if (flags.length === 0) {
       const lineItemsText = lineItems
         .map((item: any) => `${item.description} | ${item.unit} | R${item.rate_zar}`)
         .join("\n");
 
-      const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 1000,
-        system: PRICING_PROMPT,
-        messages: [
-          {
-            role: "user",
-            content: `Review these line items against SA construction rates:\n\n${lineItemsText}`,
-          },
-        ],
+      const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: PRICING_PROMPT },
+            { role: 'user', content: `Review these line items against SA construction rates:\n\n${lineItemsText}` }
+          ],
+          temperature: 0.1,
+          max_tokens: 1000,
+        }),
       });
 
-      const content = message.content[0];
-      if (content.type === "text") {
-        const jsonMatch = content.text.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const claudeResult = JSON.parse(jsonMatch[0]);
-          flags.push(...claudeResult.flags);
+      if (groqResponse.ok) {
+        const data = await groqResponse.json();
+        const content = data.choices[0]?.message?.content;
+        if (content) {
+          const jsonMatch = content.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const groqResult = JSON.parse(jsonMatch[0]);
+            flags.push(...groqResult.flags);
+          }
         }
       }
     }

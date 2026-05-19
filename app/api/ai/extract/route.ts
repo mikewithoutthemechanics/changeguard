@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
-
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
 
 const SYSTEM_PROMPT = `
-You are a South African construction contract expert specialising in JBCC, FIDIC, NEC3/4, and GCC contracts. 
+You are a South African construction contract expert specialising in JBCC, FIDIC, NEC3/4, and GCC contracts.
 Your job is to extract structured data from change order documents (also called variation orders, site instructions, or employer's instructions).
 
 South African context:
@@ -56,34 +51,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const message = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 2000,
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: `Extract change order data from this document:\n\n${rawText}`,
-        },
-      ],
+    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: `Extract change order data from this document:\n\n${rawText}` }
+        ],
+        temperature: 0.1,
+        max_tokens: 2000,
+      }),
     });
 
-    const content = message.content[0];
-    let extractedData;
-
-    if (content.type === "text") {
-      // Parse JSON from the response
-      const jsonMatch = content.text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        extractedData = JSON.parse(jsonMatch[0]);
-      } else {
-        throw new Error("No JSON found in response");
-      }
-    } else {
-      throw new Error("Unexpected response type");
+    if (!groqResponse.ok) {
+      throw new Error(`Groq API error: ${groqResponse.status}`);
     }
 
-    // Generate a unique ID for the change order
+    const data = await groqResponse.json();
+    const content = data.choices[0]?.message?.content;
+
+    if (!content) {
+      throw new Error("No content in response");
+    }
+
+    // Parse JSON from the response
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error("No JSON found in response");
+    }
+
+    const extractedData = JSON.parse(jsonMatch[0]);
     extractedData.id = crypto.randomUUID();
 
     return NextResponse.json(extractedData);

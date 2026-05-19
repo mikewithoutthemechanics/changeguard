@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
 import { createServerClient } from "@/lib/supabase/server";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-});
-
 const DUPLICATE_PROMPT = `
-You are reviewing change orders for a South African construction project. 
+You are reviewing change orders for a South African construction project.
 Compare the NEW change order against the EXISTING change orders and determine if it is a duplicate or near-duplicate claim.
 
 Consider duplicates when: same scope described differently, same cost claimed twice, same instruction reference, overlapping date ranges with identical work descriptions.
@@ -77,32 +72,41 @@ export async function POST(req: NextRequest) {
 
     const newCOText = `CO-${newCO.co_number}: ${newCO.title} | Cost: R${newCO.cost_impact_zar} | Date: ${newCO.date_submitted}`;
 
-    // Call Claude to check for duplicates
-    const message = await anthropic.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      system: DUPLICATE_PROMPT,
-      messages: [
-        {
-          role: "user",
-          content: `NEW CHANGE ORDER:\n${newCOText}\n\nEXISTING CHANGE ORDERS:\n${existingCOsText}\n\nIs the new CO a duplicate of any existing CO?`,
-        },
-      ],
+    // Call Groq to check for duplicates
+    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: DUPLICATE_PROMPT },
+          { role: 'user', content: `NEW CHANGE ORDER:\n${newCOText}\n\nEXISTING CHANGE ORDERS:\n${existingCOsText}\n\nIs the new CO a duplicate of any existing CO?` }
+        ],
+        temperature: 0.1,
+        max_tokens: 1000,
+      }),
     });
 
-    const content = message.content[0];
-    let result;
-
-    if (content.type === "text") {
-      const jsonMatch = content.text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        result = JSON.parse(jsonMatch[0]);
-      } else {
-        throw new Error("No JSON found in response");
-      }
-    } else {
-      throw new Error("Unexpected response type");
+    if (!groqResponse.ok) {
+      throw new Error(`Groq API error: ${groqResponse.status}`);
     }
+
+    const data = await groqResponse.json();
+    const content = data.choices[0]?.message?.content;
+
+    if (!content) {
+      throw new Error("No content in response");
+    }
+
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error("No JSON found in response");
+    }
+
+    const result = JSON.parse(jsonMatch[0]);
 
     return NextResponse.json(result);
   } catch (error) {
