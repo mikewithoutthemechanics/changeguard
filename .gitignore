@@ -44,3 +44,5 @@ next-env.d.ts
 # ChangeGuard specific
 /data/*.pdf
 /public/legal/*.pdf
+
+.vercel
