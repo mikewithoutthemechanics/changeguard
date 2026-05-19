@@ -1,0 +1,99 @@
+{
+  "version": "2024-Q4",
+  "currency": "ZAR",
+  "source": "ASAQS approximate benchmark rates",
+  "categories": {
+    "earthworks": {
+      "bulk_excavation_soft": {
+        "unit": "m³",
+        "rate": 180,
+        "notes": "soft material, mechanical"
+      },
+      "bulk_excavation_rock": {
+        "unit": "m³",
+        "rate": 850,
+        "notes": "rock, blasting included"
+      },
+      "fill_and_compact": {
+        "unit": "m³",
+        "rate": 120,
+        "notes": "imported fill, compaction"
+      }
+    },
+    "concrete": {
+      "blinding_100mm": {
+        "unit": "m²",
+        "rate": 280,
+        "notes": "100mm blinding concrete"
+      },
+      "slab_on_grade_150mm": {
+        "unit": "m²",
+        "rate": 680,
+        "notes": "150mm slab on grade, reinforced"
+      },
+      "suspended_slab_200mm": {
+        "unit": "m²",
+        "rate": 1450,
+        "notes": "200mm suspended slab, reinforced"
+      },
+      "columns_in_situ": {
+        "unit": "m³",
+        "rate": 4200,
+        "notes": "in-situ concrete columns"
+      }
+    },
+    "reinforcing": {
+      "high_yield_bars": {
+        "unit": "kg",
+        "rate": 22,
+        "notes": "high yield reinforcing bars, placed and fixed"
+      },
+      "mesh_ref193": {
+        "unit": "m²",
+        "rate": 145,
+        "notes": "ref193 mesh, placed and fixed"
+      }
+    },
+    "formwork": {
+      "slabs": {
+        "unit": "m²",
+        "rate": 680,
+        "notes": "slab formwork, soffit only"
+      },
+      "columns": {
+        "unit": "m²",
+        "rate": 2800,
+        "notes": "column formwork, all sides"
+      },
+      "walls": {
+        "unit": "m²",
+        "rate": 920,
+        "notes": "wall formwork, one side"
+      }
+    },
+    "masonry": {
+      "brick_220mm": {
+        "unit": "m²",
+        "rate": 680,
+        "notes": "220mm brickwork, face brick"
+      },
+      "plaster_internal": {
+        "unit": "m²",
+        "rate": 180,
+        "notes": "internal plaster, 15mm"
+      }
+    },
+    "waterproofing": {
+      "torch_on_membrane": {
+        "unit": "m²",
+        "rate": 420,
+        "notes": "torch-on waterproofing membrane"
+      },
+      "crystalline_admix": {
+        "unit": "m²",
+        "rate": 380,
+        "notes": "crystalline waterproofing admixture"
+      }
+    }
+  }
+}
